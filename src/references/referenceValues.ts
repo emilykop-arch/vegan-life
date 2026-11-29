@@ -247,3 +247,43 @@ export function referenceValuesFor(nutrient: NutrientId, sex: Sex): RefValue[] {
 
 /** Nutriments pour lesquels aucune référence n'a été retenue faute de source lue. */
 export const NUTRIENTS_WITHOUT_REFERENCE: NutrientId[] = ['carbs', 'sugars', 'fat', 'sfa', 'mufa', 'pufa', 'ala', 'la', 'aa', 'epa', 'dha', 'manganese', 'sodium', 'betaCarotene', 'vitK2', 'folicAcid'];
+
+export interface ReferenceContext {
+  sex: Sex;
+  ageBand?: '18-24' | '25+' | 'unspecified';
+  ironProfile?: 'low-losses' | 'high-losses' | 'postmenopausal';
+}
+
+/**
+ * Référence principale à afficher en repère : RNP si elle existe, sinon AS,
+ * toujours dans une unité comparable à l'apport. Renvoie undefined si aucune
+ * référence comparable n'existe ou si le profil ne permet pas de choisir
+ * (ex. zinc : dépend de l'apport en phytates, non mesurable).
+ */
+export function primaryReference(nutrient: NutrientId, ctx: ReferenceContext): RefValue | undefined {
+  if (nutrient === 'zinc') return undefined;
+  let values = referenceValuesFor(nutrient, ctx.sex).filter((v) => v.comparable && v.kind !== 'UL');
+  if (nutrient === 'calcium') {
+    const band = ctx.ageBand === '18-24' ? '18–24 ans' : '25 ans et plus';
+    values = values.filter((v) => v.appliesTo === band);
+  }
+  if (nutrient === 'iron' && ctx.sex === 'female') {
+    const label = ctx.ironProfile === 'high-losses' ? 'pertes menstruelles élevées' : ctx.ironProfile === 'postmenopausal' ? 'après la ménopause' : 'pertes menstruelles faibles à modérées';
+    values = values.filter((v) => v.appliesTo === label);
+  }
+  if (ctx.sex === 'unspecified') {
+    // Sans précision, on ne retient que les valeurs communes aux deux sexes.
+    const ref = referenceFor(nutrient);
+    const f = ref?.bySex.female;
+    const m = ref?.bySex.male;
+    if (f && m && f !== m) {
+      const common = values.filter((v) => f.some((x) => x.kind === v.kind && x.value === v.value && x.appliesTo === v.appliesTo) && m.some((x) => x.kind === v.kind && x.value === v.value && x.appliesTo === v.appliesTo));
+      values = common;
+    }
+  }
+  return values.find((v) => v.kind === 'PRI') ?? values.find((v) => v.kind === 'AI');
+}
+
+export function upperLimit(nutrient: NutrientId, sex: Sex): RefValue | undefined {
+  return referenceValuesFor(nutrient, sex).find((v) => v.kind === 'UL' && v.comparable);
+}

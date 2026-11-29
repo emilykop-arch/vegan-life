@@ -43,6 +43,8 @@ export type Backup = z.infer<typeof backupSchema>;
 export async function exportBackup(database: VeganLifeDB = db): Promise<Backup> {
   const tables = {} as Record<TableName, unknown[]>;
   for (const name of TABLE_NAMES) tables[name] = await database.table(name).toArray();
+  // Les réglages d'IA (dont une éventuelle clé API) ne quittent jamais l'appareil via une sauvegarde.
+  tables.settings = (tables.settings as { key: string }[]).filter((s) => s.key !== 'ai-config');
   return { app: 'vegan-life', schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), tables: tables as Backup['tables'] };
 }
 

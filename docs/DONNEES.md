@@ -1,0 +1,40 @@
+# Données, sources et règles de calcul
+
+## Composition des aliments : CIQUAL 2025
+
+- Source : Anses, *Table de composition nutritionnelle des aliments Ciqual*, version 2025 (fichier `CIQUAL2025_FR_2025_11_03.csv`), https://ciqual.anses.fr/
+- Récupération : le site de l’Anses n’était pas joignable depuis l’environnement de développement ; le fichier a été pris sur le miroir publié par Open Food Facts (dépôt GitHub `openfoodfacts/openfoodfacts-server`). Empreinte SHA-256 : `013a82d94e7c29a165a25494dd9ad45cfed64de902602c2e479a4a06ea23990a`. À recouper avec le fichier officiel quand c’est possible.
+- Licence : Licence Ouverte / Etalab 2.0 (citer la source : « Anses. 2025. Table de composition nutritionnelle des aliments Ciqual »).
+- Sélection : 1 476 aliments végétaux sur 3 484 ; 553 produits transformés portent la mention « à vérifier » (classement automatique d’après le nom et le groupe).
+- Colonnes d’énergie (kJ, kcal) : **non importées**.
+
+## Produits du commerce : Open Food Facts
+
+Interrogé à la demande depuis l’appareil (code-barres). Base collaborative sous licence ODbL : qualité variable selon les fiches. Les valeurs sont converties (g → mg ou µg selon le nutriment), l’énergie est ignorée, la date de la fiche et sa référence sont conservées. Rien n’est enregistré sans relecture.
+
+## Règles de calcul
+
+| Situation | Traitement |
+|---|---|
+| Teneur absente | Ni zéro ni estimation : le total est marqué « partiel » et l’aliment listé |
+| « traces » | Fourchette de 0 à un seuil, affichée « ≈ » |
+| « < x » | Fourchette de 0 à x |
+| Aliment sans quantité | Noté dans le journal mais exclu des sommes, signalé « non quantifié » |
+| Volume (ml, cuillères, tasse) | Converti en grammes seulement si la densité est connue (eau, boissons, soupes : densité 1 ; sinon valeur saisie par la personne) |
+| Pièce | Convertie seulement si la masse unitaire est renseignée |
+| Moyennes | Calculées sur les jours renseignés uniquement ; nombre de jours et jours partiels affichés |
+
+## Références nutritionnelles
+
+- Anses (2021), *Références nutritionnelles en vitamines et minéraux* (page vérifiée en ligne).
+- EFSA (2017), *Dietary Reference Values for nutrients — Summary report* (protéines 0,66 / 0,83 g/kg/j, fibres 25 g/j).
+- Le manganèse n’a pas de référence retenue ; les références en oméga-3 n’ont pas été vérifiées et ne sont donc pas affichées.
+- Les repères « source de » suivent le règlement (CE) 1924/2006 (≥ 15 % des valeurs de référence du règlement (UE) 1169/2011 pour 100 g ; ALA ≥ 0,3 g ; fibres ≥ 3 g).
+
+## Encyclopédie et règles d’association
+
+Les fiches et règles d’association sont qualitatives, avec un niveau de preuve indiqué. **Les références bibliographiques de `src/knowledge/references.ts` ont été rédigées sans accès aux articles en ligne : leurs références exactes (volumes, pages, DOI) sont à vérifier avant toute diffusion publique.** Les textes ne citent aucun taux d’absorption.
+
+## Recettes de départ
+
+12 recettes originales, écrites pour l’application, liées aux codes CIQUAL. Leurs apports sont calculés par le moteur comme pour toute autre recette.

@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { mapOffProduct, offVeganStatus } from './openFoodFacts';
+
+describe('Open Food Facts', () => {
+  // Structure de réponse OFF ; valeurs arbitraires pour tester les conversions.
+  const product = {
+    code: '1234567890123',
+    product_name_fr: 'Boisson test',
+    brands: 'MarqueA, MarqueB',
+    nutriments: { proteins_100g: 3.3, calcium_100g: 0.12, 'vitamin-b12_100g': 0.00000038, 'vitamin-d_100g': '0.00000075', 'energy-kcal_100g': 39, iron_100g: -1 },
+    allergens_tags: ['en:soybeans'],
+    last_modified_t: 1700000000,
+    ingredients_analysis_tags: ['en:vegan'],
+  };
+  it('convertit les grammes OFF dans les unités de l’application', () => {
+    const f = mapOffProduct(product);
+    expect(f.n.protein).toBe(3.3);
+    expect(f.n.calcium).toBe(120);
+    expect(f.n.b12).toBeCloseTo(0.38);
+    expect(f.n.vitD).toBeCloseTo(0.75);
+  });
+  it('ignore l’énergie et les valeurs invalides', () => {
+    const f = mapOffProduct(product);
+    expect(Object.keys(f.n).some((k) => /energ|kcal/.test(k))).toBe(false);
+    expect(f.n.iron).toBeUndefined();
+  });
+  it('conserve la provenance et la date de mise à jour', () => {
+    const f = mapOffProduct(product);
+    expect(f.id).toBe('off:1234567890123');
+    expect(f.brand).toBe('MarqueA');
+    expect(f.sourceRef).toContain('openfoodfacts.org/product/1234567890123');
+    expect(f.sourceUpdatedAt).toBe(new Date(1700000000 * 1000).toISOString());
+    expect(f.allergens).toEqual(['soybeans']);
+  });
+  it('lit le statut végétalien déclaré', () => {
+    expect(offVeganStatus(product)).toBe('vegan');
+    expect(offVeganStatus({ code: '1' })).toBe('unknown');
+  });
+});

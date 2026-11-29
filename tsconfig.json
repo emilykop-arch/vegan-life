@@ -13,7 +13,7 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["vitest/globals", "@testing-library/jest-dom", "vite-plugin-pwa/client"]
+    "types": ["node", "vitest/globals", "@testing-library/jest-dom", "vite-plugin-pwa/client"]
   },
   "include": ["src", "scripts", "vite.config.ts"]
 }

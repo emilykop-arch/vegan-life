@@ -28,6 +28,13 @@ describe('sauvegarde', () => {
     expect(await other.journal.count()).toBe(1);
   });
 
+  it('n’exporte jamais la configuration d’IA ni sa clé', async () => {
+    await database.settings.put({ key: 'ai-config', value: { provider: 'anthropic', apiKey: 'secret' } });
+    await database.settings.put({ key: 'theme', value: 'dark' });
+    const json = JSON.stringify(await exportBackup(database));
+    expect(json).not.toContain('secret');
+    expect(json).toContain('theme');
+  });
   it('refuse un fichier invalide sans rien modifier', async () => {
     await database.recipes.put(recipe as never);
     const res = await importBackup('{"app":"autre"}', 'replace', database);
