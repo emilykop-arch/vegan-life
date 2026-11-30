@@ -9,7 +9,7 @@ import { recipeDataQuality, recipePerServing, scaleRecipe } from '../../engine/r
 import { formatQuantity } from '../../engine/units';
 import { analyzeMeal } from '../../engine/analysis';
 import { NUTRIENTS, type NutrientId } from '../../engine/nutrients';
-import { AddToJournalSheet } from '../nutritrack/AddToJournalSheet';
+import { AddToJournalSheet, defaultMeal } from '../nutritrack/AddToJournalSheet';
 import { totalTime } from './RecipesPage';
 import { MEAL_LABEL, type MealSlot } from '../../engine/types';
 import { isoDate } from '../../engine/averages';
@@ -31,6 +31,7 @@ export function RecipeDetailPage() {
   const [journal, setJournal] = useState(false);
   const [plan, setPlan] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [added, setAdded] = useState<{ id: string; meal: MealSlot } | null>(null);
   const nav = useNavigate();
 
   const scaled = useMemo(() => (recipe ? scaleRecipe(recipe, servings ?? recipe.servings) : null), [recipe, servings]);
@@ -46,6 +47,12 @@ export function RecipeDetailPage() {
   const quality = recipeDataQuality(recipe);
   const cost = estimateRecipeCost(scaled, prices);
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(null), 2500); };
+  const addToday = async () => {
+    const meal = defaultMeal();
+    const id = uid('j');
+    await db.journal.put({ id, date: isoDate(new Date()), meal, kind: 'recipe', recipeId: recipe.id, label: recipe.name, servings: 1, createdAt: nowIso() });
+    setAdded({ id, meal });
+  };
 
   const duplicate = async () => {
     const copy = { ...recipe, id: uid('r'), name: `${recipe.name} (copie)`, origin: 'user' as const, favorite: false, createdAt: nowIso(), updatedAt: nowIso() };
@@ -99,10 +106,11 @@ export function RecipeDetailPage() {
       </div>
 
       <div className="row" style={{ marginBottom: 16 }}>
-        <button className="btn btn-primary" onClick={() => setCook(true)}><Icon name="pot" size={18} /> Mode cuisine</button>
+        <button className="btn btn-primary" onClick={addToday}><Icon name="plus" size={18} /> Ajouter à aujourd’hui</button>
+        <button className="btn" onClick={() => setCook(true)}><Icon name="pot" size={18} /> Mode cuisine</button>
         <button className={`icon-btn${recipe.favorite ? ' on' : ''}`} onClick={() => db.recipes.update(recipe.id, { favorite: !recipe.favorite })} aria-label={recipe.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} aria-pressed={recipe.favorite}><Icon name="heart" size={18} /></button>
         <button className="btn btn-sm" onClick={() => setPlan(true)}><Icon name="calendar" size={16} /> Planifier</button>
-        <button className="btn btn-sm" onClick={() => setJournal(true)}><Icon name="chart" size={16} /> J’ai mangé ça</button>
+        <button className="btn btn-sm" onClick={() => setJournal(true)}><Icon name="chart" size={16} /> Autre quantité ou date</button>
         <button className="btn btn-sm" onClick={async () => { const n = await addRecipesToShopping([{ recipe, servings: scaled.servings }], lookup); flash(`${n} article${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} à la liste de courses`); }}><Icon name="cart" size={16} /> Courses</button>
         <Link className="btn btn-sm" to={`/recettes/${recipe.id}/modifier`}><Icon name="edit" size={16} /> Modifier</Link>
         <button className="btn btn-sm" onClick={duplicate}><Icon name="copy" size={16} /> Dupliquer</button>
@@ -110,6 +118,15 @@ export function RecipeDetailPage() {
         <button className="btn btn-sm btn-danger" onClick={async () => { if (confirm('Supprimer cette recette ?')) { await db.recipes.delete(recipe.id); nav('/recettes'); } }}><Icon name="trash" size={16} /></button>
       </div>
       {toast && <p className="notice" role="status">{toast}</p>}
+      {added && (
+        <p className="notice row-between" role="status">
+          <span>1 part ajoutée à ton journal d’aujourd’hui ({MEAL_LABEL[added.meal].toLowerCase()}), tous ses nutriments sont comptés.</span>
+          <span className="row" style={{ gap: 8 }}>
+            <Link to="/nutritrack?vue=journal">Voir</Link>
+            <button className="btn btn-sm btn-ghost" onClick={async () => { await db.journal.delete(added.id); setAdded(null); }}>Annuler</button>
+          </span>
+        </p>
+      )}
 
       {collections.length > 0 && (
         <div className="chips" style={{ marginBottom: 16 }}>

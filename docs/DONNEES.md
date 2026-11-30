@@ -35,6 +35,11 @@ Interrogé à la demande depuis l’appareil (code-barres). Base collaborative s
 
 Les fiches et règles d’association sont qualitatives, avec un niveau de preuve indiqué. **Les références bibliographiques de `src/knowledge/references.ts` ont été rédigées sans accès aux articles en ligne : leurs références exactes (volumes, pages, DOI) sont à vérifier avant toute diffusion publique.** Les textes ne citent aucun taux d’absorption.
 
-## Recettes de départ
+## Produits de marque
 
-12 recettes originales, écrites pour l’application, liées aux codes CIQUAL. Leurs apports sont calculés par le moteur comme pour toute autre recette.
+- Recherche par nom ou marque dans Open Food Facts (produits vendus en France). Les produits que l’analyse des ingrédients d’OFF classe « non végétaliens » sont écartés, sauf label vegan explicite ; les produits labellisés passent en premier, les incertains sont signalés « à vérifier ».
+- Saisie manuelle depuis l’étiquette : seules les valeurs saisies sont enregistrées ; le sel est converti en sodium (sodium = sel ÷ 2,5, règlement 1169/2011).
+
+## Recettes
+
+Le carnet ne contient que les recettes de l’utilisatrice (les 12 recettes de départ des premières versions sont retirées automatiquement si elles n’ont pas été modifiées).

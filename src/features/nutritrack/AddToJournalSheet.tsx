@@ -7,6 +7,7 @@ import type { JournalEntry } from '../../db/schema';
 import { MEAL_LABEL, type MealSlot, type PortionSize, type QuantityUnit } from '../../engine/types';
 import { PORTION_LABEL, UNIT_LABEL, portionGrams, toGrams } from '../../engine/units';
 import { isoDate } from '../../engine/averages';
+import { BrandSearch } from '../foods/BrandSearch';
 
 type Mode = 'none' | 'portion' | 'quantity';
 
@@ -32,6 +33,7 @@ export function AddToJournalSheet({ onClose, initialFoodId, initialRecipeId, dat
   const [servings, setServings] = useState<string>(String(editing?.servings ?? 1));
   const [slot, setSlot] = useState<MealSlot>(editing?.meal ?? meal ?? defaultMeal());
   const [day, setDay] = useState(editing?.date ?? date ?? isoDate(new Date()));
+  const [brand, setBrand] = useState(false);
 
   const food = foodId ? lookup(foodId) : undefined;
   const recipe = recipes.find((r) => r.id === recipeId);
@@ -64,7 +66,8 @@ export function AddToJournalSheet({ onClose, initialFoodId, initialRecipeId, dat
         </div>
       )}
 
-      {tab === 'food' && !food && (
+      {tab === 'food' && !food && brand && <BrandSearch initialQuery={q} onPicked={(id) => { setBrand(false); setFoodId(id); }} />}
+      {tab === 'food' && !food && !brand && (
         <>
           <input className="input" autoFocus placeholder="Rechercher un aliment" value={q} onChange={(e) => setQ(e.target.value)} />
           <ul className="list">
@@ -77,6 +80,7 @@ export function AddToJournalSheet({ onClose, initialFoodId, initialRecipeId, dat
               </li>
             ))}
           </ul>
+          <button className="btn btn-sm" style={{ marginTop: 8 }} onClick={() => setBrand(true)}>Chercher un produit de marque</button>
         </>
       )}
       {tab === 'food' && food && (

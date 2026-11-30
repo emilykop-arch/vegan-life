@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useFoods } from '../../state/app';
-import { Icon, formatAmount } from '../../ui/components';
+import { Icon, Sheet, formatAmount } from '../../ui/components';
 import { NUTRIENTS, NUTRIENT_IDS, type NutrientId } from '../../engine/nutrients';
 import { decodeValue } from '../../engine/values';
 import type { RefFood } from '../../data/foods';
 import { BarcodeLookup } from './BarcodeLookup';
+import { BrandSearch } from './BrandSearch';
 
 const FAMILIES: { id: string; label: string; match: (f: RefFood) => boolean }[] = [
   { id: 'legumineuses', label: 'Légumineuses', match: (f) => f.subgroup === 'légumineuses' },
@@ -31,6 +32,8 @@ export function FoodsPage() {
   const sortBy = (params.get('tri') as NutrientId | null) ?? null;
   const [compare, setCompare] = useState<string[]>([]);
   const [showBarcode, setShowBarcode] = useState(false);
+  const [showBrand, setShowBrand] = useState(false);
+  const nav = useNavigate();
 
   const setParam = (k: string, v: string) => {
     const p = new URLSearchParams(params);
@@ -60,9 +63,14 @@ export function FoodsPage() {
           <h1>Aliments</h1>
           <p>{ready ? `${foods.length} aliments végétaux · table CIQUAL 2025 (Anses)` : 'Chargement de la table…'}</p>
         </div>
-        <button className="btn" onClick={() => setShowBarcode(true)}>
-          <Icon name="camera" size={18} /> Produit du commerce
-        </button>
+        <div className="row">
+          <button className="btn btn-primary" onClick={() => setShowBrand(true)}>
+            <Icon name="search" size={18} /> Produit de marque
+          </button>
+          <button className="btn" onClick={() => setShowBarcode(true)}>
+            <Icon name="camera" size={18} /> Code-barres
+          </button>
+        </div>
       </div>
 
       <div className="search" style={{ marginBottom: 12 }}>
@@ -111,6 +119,11 @@ export function FoodsPage() {
         {ready && results.length === 0 && <li className="list-item muted">Aucun aliment trouvé.</li>}
       </ul>
       {showBarcode && <BarcodeLookup onClose={() => setShowBarcode(false)} />}
+      {showBrand && (
+        <Sheet open onClose={() => setShowBrand(false)} title="Produit de marque">
+          <BrandSearch initialQuery={q} onPicked={(id) => { setShowBrand(false); nav(`/aliments/${encodeURIComponent(id)}`); }} />
+        </Sheet>
+      )}
     </div>
   );
 }

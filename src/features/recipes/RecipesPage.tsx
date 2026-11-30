@@ -133,7 +133,15 @@ export function RecipesPage() {
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {recipes.length === 0 ? (
+        <Empty emoji="📖" title="Ton carnet est vide">
+          Ajoute tes propres recettes : saisis-les, ou colle le texte ou l’adresse d’une recette pour l’importer. Relie chaque ingrédient à un aliment ou un produit de marque pour que ses nutriments soient calculés et ajoutés à ton journal en un geste.
+          <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
+            <button className="btn btn-primary" onClick={() => nav('/recettes/nouvelle')}><Icon name="plus" size={18} /> Créer ma recette</button>
+            <button className="btn" onClick={() => setImporting(true)}><Icon name="download" size={18} /> Importer</button>
+          </div>
+        </Empty>
+      ) : filtered.length === 0 ? (
         <Empty emoji="🔍" title="Aucune recette ne correspond">Modifie les filtres ou crée une nouvelle recette.</Empty>
       ) : (
         <div className="grid grid-3">{filtered.map((r) => <RecipeCard key={r.id} r={r} />)}</div>

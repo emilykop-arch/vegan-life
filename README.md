@@ -24,7 +24,7 @@ npm run preview    # sert dist/ sur http://localhost:4173
 ## Tests
 
 ```bash
-npm test           # 114 tests unitaires (moteur nutritionnel, conversions, portions, recettes, associations, données manquantes, moyennes, sauvegarde, courses, budget, planning, assistant)
+npm test           # 115 tests unitaires (moteur nutritionnel, conversions, portions, recettes, associations, données manquantes, moyennes, sauvegarde, courses, budget, planning, assistant)
 npm run build && npm run preview &   # puis :
 npm run test:e2e   # parcours navigateur sur iPhone émulé (Playwright requis : npm i -D playwright)
 ```

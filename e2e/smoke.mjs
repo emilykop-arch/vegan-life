@@ -24,19 +24,67 @@ const step = async (name, fn) => {
 const go = async (hash) => { await page.goto(BASE + '#' + hash); await page.waitForLoadState('networkidle'); };
 const shot = (n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
 
-await step('Accueil', async () => { await go('/'); await page.getByText('Qu’est-ce qu’on mange ?').waitFor(); await shot('01-accueil'); });
-await step('Qu’est-ce qu’on mange propose une recette', async () => { await page.getByText('Qu’est-ce qu’on mange ?').click(); await page.getByText('Touche pour voir la recette').waitFor(); });
-await step('Recettes : 12 recettes de départ', async () => { await go('/recettes'); await page.getByText('Dahl de lentilles corail', { exact: false }).first().waitFor(); await shot('02-recettes'); });
+// Réponse factice d'Open Food Facts (le réseau du poste de test n'y a pas accès) : on teste l'interface, pas les données.
+await page.route('**/world.openfoodfacts.org/cgi/search.pl**', (route) => route.fulfill({ json: { products: [
+  { code: '3760000000001', product_name: 'Tofu fumé bio', brands: 'Marque Test', labels_tags: ['en:vegan'], nutriments: { proteins_100g: 15, calcium_100g: 0.2 } },
+  { code: '3760000000002', product_name: 'Fromage blanc', brands: 'Laitier', ingredients_analysis_tags: ['en:non-vegan'] },
+] } }));
+
+const RECIPE = `Dahl express
+Pour 2 personnes
+Ingrédients
+200 g lentilles corail
+400 ml lait de coco
+1 oignon
+1 c. à café de curcuma
+Préparation
+1. Faire revenir l'oignon.
+2. Ajouter le reste et cuire 20 minutes.`;
+
+await step('Accueil (carnet vide)', async () => { await go('/'); await page.getByText('Qu’est-ce qu’on mange ?').waitFor(); await shot('01-accueil'); });
+await step('Recettes : aucune recette préconçue', async () => { await go('/recettes'); await page.getByText('Ton carnet est vide').waitFor(); await shot('02-recettes-vide'); });
+await step('Importer ma recette', async () => {
+  await page.getByRole('button', { name: 'Importer' }).first().click();
+  await page.locator('.sheet textarea').fill(RECIPE);
+  await page.getByRole('button', { name: 'Analyser' }).click();
+  await page.getByRole('button', { name: 'Enregistrer' }).first().click();
+  await page.getByText('Dahl express').first().waitFor();
+});
 await step('Fiche recette : nutriments par portion calculés', async () => {
-  await page.getByText('Dahl de lentilles corail', { exact: false }).first().click();
+  await go('/recettes'); await page.getByText('Dahl express').first().click();
   await page.getByText(/Protéines/).first().waitFor();
   await shot('03-recette');
 });
-await step('Ajout au journal depuis une recette', async () => {
-  await page.getByRole('button', { name: /J’ai mangé ça/ }).click();
-  await page.locator('.sheet').getByRole('button', { name: /Ajouter/ }).last().click();
+await step('Ajouter la recette au journal du jour en un geste', async () => {
+  await page.getByRole('button', { name: 'Ajouter à aujourd’hui' }).click();
+  await page.getByText(/1 part ajoutée à ton journal/).waitFor();
+  await shot('03b-recette-ajoutee');
 });
-await step('Nutri Track : journal du jour non vide', async () => { await go('/nutritrack?vue=journal'); await page.getByText(/Dahl/).first().waitFor({ timeout: 8000 }); await shot('04-journal'); });
+await step('Nutri Track : la recette est comptée', async () => { await go('/nutritrack?vue=journal'); await page.getByText(/Dahl express/).first().waitFor({ timeout: 8000 }); await shot('04-journal'); });
+await step('Produit de marque : recherche (réponse factice) et ajout', async () => {
+  await go('/aliments');
+  await page.getByRole('button', { name: /Produit de marque/ }).click();
+  await page.getByPlaceholder(/Nom ou marque/).fill('tofu fumé');
+  await page.getByRole('button', { name: 'Chercher' }).click();
+  await page.getByText('Tofu fumé bio').waitFor();
+  if (await page.getByText('Fromage blanc').count()) throw new Error('produit non végétalien affiché');
+  await shot('07b-marques');
+  await page.getByText('Tofu fumé bio').click();
+  await page.getByText(/Tofu fumé bio \(Marque Test\)/).first().waitFor();
+});
+await step('Produit de marque saisi depuis l’étiquette, ajouté au journal', async () => {
+  await go('/nutritrack?vue=journal');
+  await page.getByRole('button', { name: 'Ajouter' }).first().click();
+  await page.getByRole('button', { name: 'Chercher un produit de marque' }).click();
+  await page.getByRole('button', { name: /Le saisir depuis l’étiquette/ }).click();
+  await page.getByLabel('Nom du produit').fill('Yaourt soja nature');
+  await page.getByLabel('Marque').fill('Marque Y');
+  await page.getByLabel('Protéines (g)').fill('4,2');
+  await page.getByLabel('Calcium (mg)').fill('120');
+  await page.getByRole('button', { name: 'Enregistrer le produit' }).click();
+  await page.locator('.sheet').getByRole('button', { name: /^Ajouter$/ }).click();
+  await page.getByText(/Yaourt soja nature/).first().waitFor();
+});
 await step('Nutri Track : minéraux', async () => { await go('/nutritrack?vue=mineraux'); await page.getByText('Fer').first().waitFor(); await shot('05-mineraux'); });
 await step('Détail nutriment fer', async () => { await go('/nutritrack/iron'); await page.getByRole('heading', { name: 'Références nutritionnelles' }).waitFor(); await shot('06-fer'); });
 await step('Aliments : recherche « lentille »', async () => { await go('/aliments?q=lentille'); await page.getByText(/Lentille/).first().waitFor(); await shot('07-aliments'); });
@@ -56,10 +104,10 @@ await step('Assistant : discussion locale', async () => {
   await page.getByRole('button', { name: 'Envoyer' }).click();
   await page.getByText('Pour remplacer crème').waitFor();
 });
-await step('Planning : semaine thématique', async () => {
+await step('Planning : ajouter ma recette', async () => {
   await go('/planning');
-  await page.getByRole('button', { name: /Semaine thématique/ }).click();
-  await page.getByRole('button', { name: 'Ajouter ces repas au planning' }).click();
+  await page.getByRole('button', { name: /Ajouter un repas Dîner/ }).first().click();
+  await page.locator('.sheet').getByText('Dahl express').click();
   await page.locator('.plan-item').first().waitFor();
   await shot('11-planning');
 });
@@ -77,7 +125,7 @@ await step('Pas de défilement horizontal', async () => {
   }
 });
 await step('Aucun mot « calorie » affiché', async () => {
-  for (const h of ['/', '/nutritrack', '/nutritrack?vue=proteines', '/recettes/seed-dahl', '/aliments/ciqual%3A20587']) {
+  for (const h of ['/', '/nutritrack', '/nutritrack?vue=proteines', '/aliments/ciqual%3A20587']) {
     await go(h);
     const t = (await page.textContent('body')).toLowerCase();
     if (/calori|kcal/.test(t)) throw new Error(`mot trouvé sur ${h}`);

@@ -108,3 +108,46 @@ export async function fetchOffProduct(barcode: string, signal?: AbortSignal): Pr
     return { ok: false, error: 'Connexion impossible à Open Food Facts (hors ligne ?).' };
   }
 }
+
+const SEARCH_FIELDS = ['code', 'product_name', 'product_name_fr', 'brands', 'nutriments', 'allergens_tags', 'ingredients_text_fr', 'ingredients_text', 'last_modified_t', 'ingredients_analysis_tags', 'labels_tags'].join(',');
+
+export interface OffSearchProduct extends OffProduct {
+  labels_tags?: string[];
+}
+
+/** Produit étiqueté « vegan » par le fabricant (label), indépendamment de l'analyse automatique. */
+export const hasVeganLabel = (p: OffSearchProduct) => (p.labels_tags ?? []).some((t) => t === 'en:vegan' || t === 'fr:vegan' || t === 'en:vegetalien');
+
+/**
+ * Garde les produits compatibles avec une alimentation végétale :
+ * écarte ceux que l'analyse des ingrédients classe « non végétalien » (sauf label vegan explicite),
+ * puis place d'abord les produits labellisés, ensuite ceux analysés végétaliens, enfin les incertains.
+ */
+export function rankVeganResults(products: OffSearchProduct[]): { product: OffSearchProduct; status: 'label' | 'vegan' | 'maybe' | 'unknown' }[] {
+  const rank = { label: 0, vegan: 1, maybe: 2, unknown: 3 } as const;
+  return products
+    .filter((p) => p.code && (p.product_name_fr || p.product_name))
+    .map((p) => {
+      const s = offVeganStatus(p);
+      const status = hasVeganLabel(p) ? 'label' : s === 'non-vegan' ? null : s;
+      return status ? { product: p, status } : null;
+    })
+    .filter((x): x is { product: OffSearchProduct; status: 'label' | 'vegan' | 'maybe' | 'unknown' } => x !== null)
+    .sort((a, b) => rank[a.status] - rank[b.status]);
+}
+
+/** Recherche par nom ou marque dans Open Food Facts (produits vendus en France). */
+export async function searchOffProducts(query: string, signal?: AbortSignal): Promise<{ ok: true; results: ReturnType<typeof rankVeganResults> } | { ok: false; error: string }> {
+  const q = query.trim();
+  if (q.length < 2) return { ok: false, error: 'Tape au moins 2 caractères.' };
+  const params = new URLSearchParams({ search_terms: q, search_simple: '1', action: 'process', json: '1', page_size: '40', sort_by: 'unique_scans_n', fields: SEARCH_FIELDS, tagtype_0: 'countries', tag_contains_0: 'contains', tag_0: 'france' });
+  try {
+    const res = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?${params}`, { signal });
+    if (!res.ok) return { ok: false, error: `Open Food Facts a répondu ${res.status}. Réessaie dans un moment.` };
+    const data = (await res.json()) as { products?: OffSearchProduct[] };
+    return { ok: true, results: rankVeganResults(data.products ?? []) };
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') return { ok: false, error: 'Recherche annulée.' };
+    return { ok: false, error: 'Connexion impossible à Open Food Facts (hors ligne ?).' };
+  }
+}

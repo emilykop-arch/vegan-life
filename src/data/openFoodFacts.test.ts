@@ -37,3 +37,17 @@ describe('Open Food Facts', () => {
     expect(offVeganStatus({ code: '1' })).toBe('unknown');
   });
 });
+
+import { rankVeganResults } from './openFoodFacts';
+describe('recherche de produits de marque', () => {
+  it('écarte les produits non végétaliens et classe les labellisés en premier', () => {
+    const res = rankVeganResults([
+      { code: '1', product_name: 'Yaourt au lait', ingredients_analysis_tags: ['en:non-vegan'] },
+      { code: '2', product_name: 'Tofu fumé', ingredients_analysis_tags: ['en:vegan'] },
+      { code: '3', product_name: 'Galettes', ingredients_analysis_tags: ['en:maybe-vegan'] },
+      { code: '4', product_name: 'Steak végétal', labels_tags: ['en:vegan'], ingredients_analysis_tags: ['en:maybe-vegan'] },
+      { code: '5', product_name: '' },
+    ]);
+    expect(res.map((r) => [r.product.code, r.status])).toEqual([['4', 'label'], ['2', 'vegan'], ['3', 'maybe']]);
+  });
+});

@@ -5,6 +5,7 @@ import { COST_LABEL, DIFFICULTY_LABEL, RECIPE_CATEGORY_LABEL, type CostLevel, ty
 import type { RecipeIngredient } from '../../engine/recipe';
 import type { QuantityUnit } from '../../engine/types';
 import { UNIT_LABEL } from '../../engine/units';
+import { BrandSearch } from '../foods/BrandSearch';
 import { useFoods } from '../../state/app';
 import { Icon, TagInput } from '../../ui/components';
 import { parseIngredientLine } from '../../engine/recipeParser';
@@ -148,6 +149,7 @@ export function RecipeEditPage() {
 function IngredientRow({ ing, onChange, onRemove }: { ing: RecipeIngredient; onChange: (p: Partial<RecipeIngredient>) => void; onRemove: () => void }) {
   const { lookup, search } = useFoods();
   const [picking, setPicking] = useState(false);
+  const [brand, setBrand] = useState(false);
   const [q, setQ] = useState('');
   const food = ing.foodId ? lookup(ing.foodId) : undefined;
   const results = useMemo(() => (q.length >= 2 ? search(q, 8) : []), [q, search]);
@@ -167,9 +169,15 @@ function IngredientRow({ ing, onChange, onRemove }: { ing: RecipeIngredient; onC
         {food && <button className="chip" onClick={() => onChange({ foodId: undefined })}>Délier</button>}
         <label className="checkbox" style={{ minHeight: 0, fontSize: '0.85rem' }}><input type="checkbox" checked={!!ing.optional} onChange={(e) => onChange({ optional: e.target.checked })} /> facultatif</label>
       </div>
-      {picking && (
+      {picking && brand && (
+        <div style={{ marginTop: 6 }}>
+          <BrandSearch initialQuery={q || ing.name} onPicked={(id) => { onChange({ foodId: id }); setPicking(false); setBrand(false); setQ(''); }} />
+        </div>
+      )}
+      {picking && !brand && (
         <div style={{ marginTop: 6 }}>
           <input className="input" autoFocus placeholder="Chercher l’aliment correspondant" value={q} onChange={(e) => setQ(e.target.value)} />
+          <button className="chip" style={{ marginTop: 6 }} onClick={() => setBrand(true)}>Produit de marque</button>
           {results.map((f) => (
             <button key={f.id} className="list-item" style={{ width: '100%', background: 'none', border: 0, borderBottom: '1px solid var(--border)', textAlign: 'left', cursor: 'pointer' }} onClick={() => { onChange({ foodId: f.id }); setPicking(false); setQ(''); }}>
               {f.name}

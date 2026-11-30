@@ -4,7 +4,7 @@ import { db } from '../db/db';
 import { DEFAULT_PROFILE, type Profile } from '../db/schema';
 import { applyOverride, customToComposition, loadCiqual, searchFoods, type CiqualMeta, type RefFood } from '../data/foods';
 import type { FoodLookup, PortionOverrides } from '../engine/compute';
-import { seedIfEmpty } from '../data/seed';
+import { removeSeedRecipes } from '../data/cleanup';
 
 interface FoodsState {
   ready: boolean;
@@ -68,7 +68,7 @@ export function useSetting<T>(key: string, fallback: T): [T, (v: T) => Promise<v
 export function useBootstrap() {
   const [done, setDone] = useState(false);
   useEffect(() => {
-    seedIfEmpty().finally(() => setDone(true));
+    removeSeedRecipes().catch(() => 0).finally(() => setDone(true));
   }, []);
   return done;
 }
