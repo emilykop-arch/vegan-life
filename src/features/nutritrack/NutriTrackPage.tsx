@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { db } from '../../db/db';
 import type { JournalEntry } from '../../db/schema';
 import { useFoods, useProfile } from '../../state/app';
-import { CoverageNote, Empty, Icon, InsightCard, NutrientValue, formatAmount } from '../../ui/components';
+import { Empty, Icon, InsightCard, formatAmount } from '../../ui/components';
 import { addDays, averageOver, isoDate } from '../../engine/averages';
 import { MEAL_LABEL, type MealSlot } from '../../engine/types';
 import { NUTRIENTS, type NutrientId } from '../../engine/nutrients';
@@ -11,6 +11,7 @@ import { formatQuantity, PORTION_LABEL } from '../../engine/units';
 import { analyzeMeal, type MealFood } from '../../engine/analysis';
 import { primaryReference, REF_KIND_LABEL } from '../../references/referenceValues';
 import { AddToJournalSheet } from './AddToJournalSheet';
+import { DailyGauges } from './DailyGauges';
 import { useDayTotals, useJournalRange, entriesToItems, useRecipesMap } from './journal';
 import type { RefFood } from '../../data/foods';
 
@@ -125,17 +126,9 @@ function JournalView() {
 
       {totals && entries.length > 0 && (
         <section className="card">
-          <h2>Nutriments notés ce jour</h2>
-          <p className="muted" style={{ fontSize: '0.88rem' }}>Estimations à partir de la table CIQUAL. Une seule journée ne dit pas grand-chose : les vues par nutriment montrent les moyennes sur plusieurs jours.</p>
-          {(['protein', 'fiber', 'iron', 'calcium', 'zinc', 'vitC', 'b9', 'ala', 'iodine', 'b12'] as NutrientId[]).map((id) => (
-            <Link key={id} to={`/nutritrack/${id}`} className="nutrient-row" style={{ gridTemplateColumns: '1fr auto' }}>
-              <div>
-                <div>{NUTRIENTS[id].label}</div>
-                <CoverageNote total={totals[id]} />
-              </div>
-              <span className="value"><NutrientValue total={totals[id]} /></span>
-            </Link>
-          ))}
+          <h2>Repères du jour</h2>
+          <p className="muted" style={{ fontSize: '0.88rem' }}>Ce que tes aliments notés apportent, comparé aux repères adaptés à ton profil. Estimations à partir de CIQUAL et des étiquettes ; les besoins s’apprécient sur plusieurs jours, pas sur une seule journée. Les compléments (B12, vitamine D…) ne sont comptés que si tu les notes.</p>
+          <DailyGauges totals={totals} profile={profile} />
         </section>
       )}
 

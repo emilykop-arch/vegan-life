@@ -1,6 +1,6 @@
 # Vegan Life
 
-Application de cuisine végétale et de suivi des nutriments, **sans calories, sans poids, sans jugement**.
+Application de cuisine végétale et de suivi des nutriments, **sans calories, sans suivi du poids, sans jugement**.
 Elle fonctionne entièrement sur l’appareil (application web installable, hors ligne), sans compte, sans abonnement et sans IA obligatoire.
 
 ## Démarrer

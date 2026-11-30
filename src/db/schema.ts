@@ -24,6 +24,12 @@ export interface Profile {
   referenceSex: Sex;
   ageBand: '18-24' | '25+' | 'unspecified';
   ironProfile?: 'low-losses' | 'high-losses' | 'postmenopausal';
+  /** Âge en années : sert uniquement à choisir les références (pas d'historique). */
+  age?: number;
+  /** Poids actuel en kg : sert uniquement à calculer le repère en protéines (g/kg). Une seule valeur, jamais d'historique. */
+  weightKg?: number;
+  /** Niveau d'apport en phytates retenu pour le repère en zinc (mg/j). */
+  zincPhytates?: 300 | 600 | 900;
   allergies: string[];
   intolerances: string[];
   liked: string[];

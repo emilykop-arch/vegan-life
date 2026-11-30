@@ -5,11 +5,12 @@ import { db } from '../../db/db';
 import type { PantryItem, PlannedMeal, Recipe, ShoppingItem } from '../../db/schema';
 import { useProfile, useSetting } from '../../state/app';
 import { LAST_BACKUP_KEY } from '../../db/backup';
-import { Icon, NutrientValue, RecipeCover } from '../../ui/components';
+import { Icon, RecipeCover } from '../../ui/components';
 import { addDays, isoDate } from '../../engine/averages';
 import { MEAL_LABEL } from '../../engine/types';
-import { NUTRIENTS, type NutrientId } from '../../engine/nutrients';
 import { useDayTotals, useJournalRange } from '../nutritrack/journal';
+import { DailyGauges } from '../nutritrack/DailyGauges';
+import { HOME_GAUGE_NUTRIENTS } from '../../engine/gauges';
 import { expiringSoon } from '../shopping/antiWaste';
 import { checkRecipe } from '../assistant/assistantLogic';
 import { ARTICLES } from '../../knowledge/articles';
@@ -136,14 +137,10 @@ export function HomePage() {
           {entries.length === 0 || !totals ? <p className="muted" style={{ margin: 0 }}>Rien de noté pour l’instant. Le journal est facultatif.</p> : (
             <>
               <p className="muted" style={{ fontSize: '0.88rem', marginTop: 0 }}>{entries.length} élément{entries.length > 1 ? 's' : ''} noté{entries.length > 1 ? 's' : ''}. Estimations à titre informatif.</p>
-              <div className="grid grid-3">
-                {(['protein', 'fiber', 'iron', 'calcium', 'vitC', 'ala'] as NutrientId[]).map((id) => (
-                  <Link key={id} to={`/nutritrack/${id}`} className="row-between"><span>{NUTRIENTS[id].short}</span><span className="value"><NutrientValue total={totals[id]} /></span></Link>
-                ))}
-              </div>
+              <DailyGauges totals={totals} profile={profile} nutrients={HOME_GAUGE_NUTRIENTS} compact />
             </>
           )}
-          <small className="muted">Ce résumé peut être masqué dans Profil.</small>
+          <small className="muted">Ces jauges peuvent être masquées dans Profil. Le détail est dans le journal.</small>
         </section>
       )}
 

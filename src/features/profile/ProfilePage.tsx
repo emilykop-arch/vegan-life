@@ -5,6 +5,7 @@ import type { Budget, CookTime, DietType, Profile } from '../../db/schema';
 import { backupFilename, exportBackup, importBackup, LAST_BACKUP_KEY, requestPersistentStorage } from '../../db/backup';
 import { db } from '../../db/db';
 import { AiSettings } from '../assistant/AiSettings';
+import { ageBandFor } from '../../references/referenceValues';
 
 const ALLERGENS = ['arachide', 'fruits à coque', 'soja', 'gluten', 'sésame', 'moutarde', 'céleri', 'lupin', 'sulfites'];
 const EQUIPMENT = ['plaques', 'four', 'micro-ondes', 'mixeur', 'robot', 'cuiseur vapeur', 'autocuiseur', 'airfryer', 'wok', 'blender'];
@@ -131,23 +132,34 @@ export function ProfilePage() {
         </section>
 
         <section className="card">
-          <h2>Références nutritionnelles</h2>
-          <p className="muted">Ces choix servent uniquement à afficher les références adaptées (Anses 2021, EFSA 2017). Aucun poids ni aucune mensuration n’est demandé.</p>
+          <h2>Mes repères</h2>
+          <p className="muted">Ces informations servent uniquement à calculer les repères des jauges du jour (Anses 2021, EFSA 2017). Elles restent sur ton appareil. Le poids sert seulement au repère en protéines : il n’est jamais suivi et aucun historique n’est gardé.</p>
           <label className="field">
-            <span>Références à afficher</span>
-            <select className="input" value={profile.referenceSex} onChange={(e) => update({ referenceSex: e.target.value as Profile['referenceSex'] })}>
+            <span>Âge</span>
+            <NumberField label="Âge" value={profile.age} min={1} max={120} integer onCommit={(age) => update({ age, ageBand: ageBandFor(age) })} />
+            {profile.age !== undefined && profile.age < 18 && <small className="muted">Les repères affichés sont ceux des adultes : ils ne s’appliquent pas avant 18 ans.</small>}
+          </label>
+          <label className="field">
+            <span>Sexe</span>
+            <select className="input" value={profile.referenceSex} aria-label="Sexe" onChange={(e) => update({ referenceSex: e.target.value as Profile['referenceSex'] })}>
               <option value="unspecified">Je ne précise pas</option>
               <option value="female">Femme</option>
               <option value="male">Homme</option>
             </select>
           </label>
           <label className="field">
-            <span>Tranche d’âge</span>
-            <select className="input" value={profile.ageBand} onChange={(e) => update({ ageBand: e.target.value as Profile['ageBand'] })}>
-              <option value="unspecified">Je ne précise pas</option>
-              <option value="18-24">18 à 24 ans</option>
-              <option value="25+">25 ans et plus</option>
+            <span>Poids (kg)</span>
+            <NumberField label="Poids (kg)" value={profile.weightKg} min={20} max={300} onCommit={(weightKg) => update({ weightKg })} />
+            <small className="muted">Repère protéines = 0,83 g par kg et par jour (EFSA).{profile.weightKg ? ` Pour ${profile.weightKg} kg : ${Math.round(0.83 * profile.weightKg)} g par jour.` : ''}</small>
+          </label>
+          <label className="field">
+            <span>Repère du zinc</span>
+            <select className="input" value={profile.zincPhytates ?? 900} onChange={(e) => update({ zincPhytates: Number(e.target.value) as 300 | 600 | 900 })}>
+              <option value={900}>Alimentation riche en céréales complètes et légumineuses (le plus courant en vegan)</option>
+              <option value={600}>Consommation moyenne de céréales complètes et légumineuses</option>
+              <option value={300}>Peu de céréales complètes et de légumineuses</option>
             </select>
+            <small className="muted">Les phytates de ces aliments réduisent l’absorption du zinc : l’EFSA fixe un repère plus élevé quand on en mange beaucoup.</small>
           </label>
           {profile.referenceSex === 'female' && (
             <label className="field">
@@ -162,7 +174,7 @@ export function ProfilePage() {
           )}
           <label className="checkbox">
             <input type="checkbox" checked={profile.showNutritionSummary} onChange={(e) => update({ showNutritionSummary: e.target.checked })} />
-            Afficher la synthèse nutritionnelle sur l’accueil
+            Afficher les jauges du jour sur l’accueil
           </label>
         </section>
 
@@ -253,4 +265,21 @@ export function ProfilePage() {
 
 function confirmReplace() {
   return window.confirm('Remplacer toutes les données actuelles par celles du fichier ? Cette action est irréversible.');
+}
+
+/** Champ numérique : garde la saisie en cours, n'enregistre qu'une valeur valide (ou rien si vidé). */
+function NumberField({ label, value, min, max, integer, onCommit }: { label: string; value?: number; min: number; max: number; integer?: boolean; onCommit: (v: number | undefined) => void }) {
+  const [text, setText] = useState(value === undefined ? '' : String(value).replace('.', ','));
+  const parse = (t: string) => {
+    const v = Number(t.trim().replace(',', '.'));
+    if (!t.trim() || !Number.isFinite(v) || v < min || v > max) return undefined;
+    return integer ? Math.round(v) : Math.round(v * 10) / 10;
+  };
+  // Resynchronise si la valeur enregistrée change ailleurs (chargement, restauration).
+  useEffect(() => { if (parse(text) !== value) setText(value === undefined ? '' : String(value).replace('.', ',')); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <input className="input" type="text" inputMode={integer ? 'numeric' : 'decimal'} aria-label={label} value={text}
+      onChange={(e) => { setText(e.target.value); const v = parse(e.target.value); if (v !== undefined || !e.target.value.trim()) onCommit(v); }}
+      onBlur={() => { const v = parse(text); setText(v === undefined ? '' : String(v).replace('.', ',')); onCommit(v); }} />
+  );
 }

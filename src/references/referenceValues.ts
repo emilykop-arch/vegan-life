@@ -82,7 +82,7 @@ export const REFERENCES: NutrientReference[] = [
       { kind: 'AR', value: 0.66, unit: 'g/kg de masse corporelle/j', comparable: false },
       { kind: 'PRI', value: 0.83, unit: 'g/kg de masse corporelle/j', comparable: false },
     ]),
-    note: 'La référence est exprimée par kilogramme de masse corporelle. Vegan Life ne collecte pas le poids : aucune comparaison chiffrée n’est faite. L’EFSA n’a pas fixé de limite supérieure.',
+    note: 'La référence est exprimée par kilogramme de masse corporelle : elle est convertie seulement si tu indiques ton poids dans ton profil. L’EFSA n’a pas fixé de limite supérieure.',
   },
   {
     nutrient: 'fiber',
@@ -145,7 +145,7 @@ export const REFERENCES: NutrientReference[] = [
         { kind: 'UL', value: 25, unit: 'mg/j', comparable: true },
       ],
     },
-    note: 'La référence augmente avec l’apport en phytates, qui réduisent l’absorption du zinc. Les tables de composition ne fournissent pas la teneur en phytates : Vegan Life ne peut pas calculer votre apport en phytates et affiche donc les trois niveaux.',
+    note: 'La référence augmente avec l’apport en phytates, qui réduisent l’absorption du zinc. Les tables de composition ne fournissent pas la teneur en phytates : Vegan Life ne peut pas calculer ton apport en phytates : le niveau retenu pour les jauges se choisit dans le profil.',
   },
   {
     nutrient: 'iodine',
@@ -252,6 +252,16 @@ export interface ReferenceContext {
   sex: Sex;
   ageBand?: '18-24' | '25+' | 'unspecified';
   ironProfile?: 'low-losses' | 'high-losses' | 'postmenopausal';
+  /** Poids en kg, pour convertir la référence protéique exprimée par kg. */
+  weightKg?: number;
+  /** Niveau d'apport en phytates choisi pour le zinc. */
+  zincPhytates?: 300 | 600 | 900;
+}
+
+/** Tranche d'âge des références à partir de l'âge (adultes uniquement). */
+export function ageBandFor(age?: number): '18-24' | '25+' | 'unspecified' {
+  if (!age || age < 18) return 'unspecified';
+  return age < 25 ? '18-24' : '25+';
 }
 
 /**
@@ -261,7 +271,15 @@ export interface ReferenceContext {
  * (ex. zinc : dépend de l'apport en phytates, non mesurable).
  */
 export function primaryReference(nutrient: NutrientId, ctx: ReferenceContext): RefValue | undefined {
-  if (nutrient === 'zinc') return undefined;
+  if (nutrient === 'protein') {
+    // RNP EFSA de 0,83 g/kg/j, convertie avec le poids indiqué par la personne.
+    if (!ctx.weightKg || ctx.weightKg <= 0) return undefined;
+    return { kind: 'PRI', value: Math.round(0.83 * ctx.weightKg), unit: 'g/j', comparable: true, appliesTo: `0,83 g/kg × ${ctx.weightKg} kg` };
+  }
+  if (nutrient === 'zinc') {
+    if (!ctx.zincPhytates || ctx.sex === 'unspecified') return undefined;
+    return referenceValuesFor('zinc', ctx.sex).find((v) => v.kind === 'PRI' && v.appliesTo === `apport en phytates de ${ctx.zincPhytates} mg/j`);
+  }
   let values = referenceValuesFor(nutrient, ctx.sex).filter((v) => v.comparable && v.kind !== 'UL');
   if (nutrient === 'calcium') {
     const band = ctx.ageBand === '18-24' ? '18–24 ans' : '25 ans et plus';

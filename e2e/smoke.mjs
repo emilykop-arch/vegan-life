@@ -86,6 +86,26 @@ await step('Produit de marque saisi depuis l’étiquette, ajouté au journal', 
   await page.locator('.sheet').getByRole('button', { name: /^Ajouter$/ }).click();
   await page.getByText(/Yaourt soja nature/).first().waitFor();
 });
+await step('Profil : âge, sexe et poids pour les repères', async () => {
+  await go('/profil');
+  await page.getByLabel('Âge').fill('34');
+  await page.getByLabel('Sexe').selectOption('female');
+  await page.getByLabel('Poids (kg)').fill('60');
+  await page.getByText('Pour 60 kg : 50 g par jour.').waitFor();
+});
+await step('Jauges du jour dans le journal', async () => {
+  await go('/nutritrack?vue=journal');
+  await page.getByRole('heading', { name: 'Repères du jour' }).waitFor();
+  const prot = page.getByTestId('gauge-protein');
+  await prot.getByText(/\/ 50 g/).waitFor();
+  const now = Number(await prot.getByRole('meter').getAttribute('aria-valuenow'));
+  if (!(now > 0 && now <= 100)) throw new Error('jauge protéines incohérente : ' + now);
+  await page.getByTestId('gauge-carbs').getByText(/part de l’énergie/).waitFor();
+  await page.getByTestId('gauge-zinc').getByText(/\/ 11 mg/).waitFor();
+  await page.getByTestId('gauge-fiber').scrollIntoViewIfNeeded();
+  await shot('04b-jauges');
+});
+await step('Jauges sur l’accueil', async () => { await go('/'); await page.getByTestId('gauge-protein').waitFor(); await shot('04c-accueil-jauges'); });
 await step('Nutri Track : minéraux', async () => { await go('/nutritrack?vue=mineraux'); await page.getByText('Fer').first().waitFor(); await shot('05-mineraux'); });
 await step('Détail nutriment fer', async () => { await go('/nutritrack/iron'); await page.getByRole('heading', { name: 'Références nutritionnelles' }).waitFor(); await shot('06-fer'); });
 await step('Aliments : recherche « lentille »', async () => { await go('/aliments?q=lentille'); await page.getByText(/Lentille/).first().waitFor(); await shot('07-aliments'); });

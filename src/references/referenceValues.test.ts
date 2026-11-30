@@ -14,11 +14,19 @@ describe('références nutritionnelles', () => {
   });
   it('ne compare pas les références exprimées par kg ou par MJ', () => {
     expect(primaryReference('protein', { sex: 'female' })).toBeUndefined();
+    expect(primaryReference('protein', { sex: 'female', weightKg: 60 })).toMatchObject({ kind: 'PRI', value: 50, unit: 'g/j', comparable: true });
     expect(primaryReference('b1', { sex: 'female' })).toBeUndefined();
     expect(primaryReference('b3', { sex: 'female' })).toBeUndefined();
   });
   it('ne choisit pas de référence de zinc sans connaître les phytates', () => {
     expect(primaryReference('zinc', { sex: 'female' })).toBeUndefined();
+    expect(primaryReference('zinc', { sex: 'female', zincPhytates: 900 })?.value).toBe(11);
+    expect(primaryReference('zinc', { sex: 'male', zincPhytates: 600 })?.value).toBe(11.7);
+    expect(primaryReference('zinc', { sex: 'unspecified', zincPhytates: 900 })).toBeUndefined();
+  });
+  it('déduit la tranche d’âge de l’âge', async () => {
+    const { ageBandFor } = await import('./referenceValues');
+    expect([ageBandFor(17), ageBandFor(18), ageBandFor(24), ageBandFor(25), ageBandFor(undefined)]).toEqual(['unspecified', '18-24', '18-24', '25+', 'unspecified']);
   });
   it('ne mélange pas les sexes quand le profil n’est pas précisé', () => {
     expect(primaryReference('magnesium', { sex: 'unspecified' })).toBeUndefined();

@@ -265,3 +265,9 @@ textarea.input { min-height: 96px; resize: vertical; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.gauge { display: block; text-decoration: none; color: inherit; }
+.gauge .row-between { gap: 8px; }
+.gauge .value { font-variant-numeric: tabular-nums; text-align: right; }
+.gauge-bar { margin: 6px 0 2px; }
+.gauge-bar > span.reached { background: var(--primary); }
