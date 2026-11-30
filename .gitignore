@@ -4,3 +4,4 @@ dev-dist
 *.log
 .DS_Store
 e2e/screenshots
+e2e/fixtures/*.mjpeg

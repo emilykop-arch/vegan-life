@@ -271,3 +271,7 @@ textarea.input { min-height: 96px; resize: vertical; }
 .gauge .value { font-variant-numeric: tabular-nums; text-align: right; }
 .gauge-bar { margin: 6px 0 2px; }
 .gauge-bar > span.reached { background: var(--primary); }
+.scanner-frame { position: relative; border-radius: 14px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+.scanner-frame video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scanner-target { position: absolute; left: 12%; right: 12%; top: 32%; bottom: 32%; border: 2px solid rgba(255,255,255,0.9); border-radius: 10px; box-shadow: 0 0 0 999px rgba(0,0,0,0.35); }
+.scanner-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }

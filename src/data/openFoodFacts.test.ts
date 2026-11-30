@@ -58,3 +58,14 @@ describe('résultats du moteur de recherche OFF', () => {
     expect(hitToProduct({ code: '1', product_name: 'Tofu', brands: ['xx:la-vie-claire', 'xx:Bjorg'] }).brands).toBe('la vie claire, Bjorg');
   });
 });
+
+import { hitToProduct as _hit, soldIn as _soldIn, OFF_COUNTRY_FILTER as _filter } from './openFoodFacts';
+describe('produits allemands', () => {
+  it('garde le nom allemand et les pays de vente', () => {
+    const p = _hit({ code: '400', product_name_de: 'Räuchertofu', brands: ['xx:tofu-town'], countries: 'en:france,en:germany' } as never);
+    expect(p.product_name_de).toBe('Räuchertofu');
+    expect(p.brands).toBe('tofu town');
+    expect(_soldIn(p)).toEqual(['FR', 'DE']);
+    expect(_filter).toContain('en:germany');
+  });
+});

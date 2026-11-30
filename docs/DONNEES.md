@@ -37,7 +37,8 @@ Les fiches et règles d’association sont qualitatives, avec un niveau de preuv
 
 ## Produits de marque
 
-- Recherche par nom ou marque dans Open Food Facts (produits vendus en France). Les produits que l’analyse des ingrédients d’OFF classe « non végétaliens » sont écartés, sauf label vegan explicite ; les produits labellisés passent en premier, les incertains sont signalés « à vérifier ».
+- Scan d’un paquet : caméra arrière en direct ou photo du code-barres. Lecteur natif du navigateur quand il existe, sinon lecteur ZXing en WebAssembly (paquet `barcode-detector`, licence MIT) servi par l’application elle-même, ce qui le fait fonctionner sur Safari iPhone. Le code lu est cherché dans Open Food Facts ; un produit inconnu propose la saisie depuis l’étiquette.
+- Recherche par nom ou marque dans Open Food Facts (produits vendus en France ou en Allemagne ; nom allemand utilisé quand il n’y a pas de nom français). Les produits que l’analyse des ingrédients d’OFF classe « non végétaliens » sont écartés, sauf label vegan explicite ; les produits labellisés passent en premier, les incertains sont signalés « à vérifier ».
 - Saisie manuelle depuis l’étiquette : seules les valeurs saisies sont enregistrées ; le sel est converti en sodium (sodium = sel ÷ 2,5, règlement 1169/2011).
 
 ## Recettes

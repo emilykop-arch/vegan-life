@@ -5,13 +5,17 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 // Playwright est préinstallé globalement dans l'environnement de développement ; sinon : npm i -D playwright
 const { chromium, devices } = require('playwright');
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const BASE = process.env.VL_URL ?? 'http://localhost:4173/';
 const OUT = process.argv[2] ?? 'e2e/screenshots';
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch();
-const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+// Caméra factice : un flux vidéo montrant un code-barres EAN-13 (produit allemand de test).
+const FAKE_CAM = 'e2e/fixtures/ean-de.mjpeg';
+if (!existsSync(FAKE_CAM)) execFileSync('python3', ['e2e/make-barcode.py', '400000000001', 'e2e/fixtures/ean-de']);
+const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${FAKE_CAM}`] });
+const ctx = await browser.newContext({ ...devices['iPhone 13'], permissions: ['camera'] });
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -19,16 +23,20 @@ page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text
 page.on('dialog', (d) => d.accept());
 const results = [];
 const step = async (name, fn) => {
-  try { await fn(); results.push(`✓ ${name}`); } catch (e) { results.push(`✗ ${name} : ${e.message.split('\n')[0]}`); }
+  try { await fn(); results.push(`✓ ${name}`); } catch (e) { results.push(`✗ ${name} : ${e.message.split('\n')[0]}`); await page.screenshot({ path: `${OUT}/echec-${results.length}.png` }).catch(() => {}); }
 };
 const go = async (hash) => { await page.goto(BASE + '#' + hash); await page.waitForLoadState('networkidle'); };
 const shot = (n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
 
 // Réponse factice d'Open Food Facts (le réseau du poste de test n'y a pas accès) : on teste l'interface, pas les données.
-await page.route('**/search.openfoodfacts.org/search**', (route) => route.fulfill({ json: { hits: [
-  { code: '3760000000001', product_name: 'Tofu fumé bio', brands: ['xx:Marque Test'], ingredients_analysis_tags: ['en:vegan'] },
+let lastSearchUrl = '';
+await page.route('**/search.openfoodfacts.org/search**', (route) => { lastSearchUrl = decodeURIComponent(route.request().url()); return route.fulfill({ json: { hits: [
+  { code: '3760000000001', product_name: 'Tofu fumé bio', brands: ['xx:Marque Test'], countries: 'en:france', ingredients_analysis_tags: ['en:vegan'] },
+  { code: '4000000000099', product_name_de: 'Räuchertofu Natur', brands: ['xx:Testmarke'], countries: 'en:germany', ingredients_analysis_tags: ['en:vegan'] },
   { code: '3760000000002', product_name: 'Fromage blanc', brands: ['xx:Laitier'], ingredients_analysis_tags: ['en:non-vegan'] },
-] } }));
+] } }); });
+await page.route('**/world.openfoodfacts.org/api/v2/product/4000000000013.json**', (route) => route.fulfill({ json: { status: 1, product: { code: '4000000000013', product_name_de: 'Seitan Bratstücke', brands: 'Testmarke', labels_tags: ['en:vegan'], nutriments: { proteins_100g: 24, iron_100g: 0.002 } } } }));
+await page.route('**/world.openfoodfacts.org/api/v2/product/3760000000031.json**', (route) => route.fulfill({ json: { status: 0, status_verbose: 'product not found' } }));
 await page.route('**/world.openfoodfacts.org/api/v2/product/3760000000001.json**', (route) => route.fulfill({ json: { status: 1, product: { code: '3760000000001', product_name: 'Tofu fumé bio', brands: 'Marque Test', nutriments: { proteins_100g: 15 } } } }));
 
 const RECIPE = `Dahl express
@@ -68,10 +76,39 @@ await step('Produit de marque : recherche (réponse factice) et ajout', async ()
   await page.getByPlaceholder(/Nom ou marque/).fill('tofu fumé');
   await page.getByRole('button', { name: 'Chercher' }).click();
   await page.getByText('Tofu fumé bio').waitFor();
+  if (!lastSearchUrl.includes('en:germany') || !lastSearchUrl.includes('en:france')) throw new Error('recherche limitée à un seul pays : ' + lastSearchUrl);
+  await page.getByText('Räuchertofu Natur').waitFor();
+  await page.getByText(/Testmarke · Allemagne/).waitFor();
   if (await page.getByText('Fromage blanc').count()) throw new Error('produit non végétalien affiché');
   await shot('07b-marques');
   await page.getByText('Tofu fumé bio').click();
   await page.getByText(/Tofu fumé bio \(Marque Test\)/).first().waitFor();
+});
+await step('Scanner un paquet avec la caméra (lecteur WebAssembly, comme sur iPhone)', async () => {
+  await go('/aliments');
+  await page.getByRole('button', { name: /Produit de marque/ }).click();
+  await page.getByRole('button', { name: 'Scanner un paquet' }).click();
+  await page.getByTestId('barcode-scanner').waitFor();
+  const card = page.getByTestId('scanned-product');
+  await card.getByText('Seitan Bratstücke').waitFor({ timeout: 20000 });
+  await card.getByText('Label vegan').waitFor();
+  await card.getByText(/4000000000013/).waitFor();
+  await shot('07c-scan');
+  await card.getByRole('button', { name: 'Ajouter ce produit' }).click();
+  await page.getByText(/Seitan Bratstücke/).first().waitFor();
+});
+await step('Scanner : caméra refusée, photo du code-barres, produit inconnu → saisie manuelle proposée', async () => {
+  await page.goto('about:blank'); await go('/aliments');
+  await page.getByRole('button', { name: /Produit de marque/ }).waitFor();
+  await page.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('refus', 'NotAllowedError')); });
+  await page.getByRole('button', { name: /Produit de marque/ }).click();
+  await page.getByRole('button', { name: 'Scanner un paquet' }).click();
+  await page.getByText(/accès à la caméra a été refusé/).waitFor();
+  await page.getByLabel('Photo du code-barres').setInputFiles('e2e/fixtures/ean-fr.png');
+  const card = page.getByTestId('scanned-product');
+  await card.getByText(/3760000000031/).waitFor({ timeout: 20000 });
+  await card.getByText(/absent d’Open Food Facts/).waitFor();
+  await card.getByRole('button', { name: 'Le saisir depuis l’étiquette' }).waitFor();
 });
 await step('Produit de marque saisi depuis l’étiquette, ajouté au journal', async () => {
   await go('/nutritrack?vue=journal');
