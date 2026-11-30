@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { searchOffProducts, mapOffProduct, type rankVeganResults } from '../../data/openFoodFacts';
+import { fetchOffProduct, searchOffProducts, mapOffProduct, type rankVeganResults } from '../../data/openFoodFacts';
 import { LABEL_FIELDS, labelToCustomFood, type LabelInput } from '../../data/customFood';
 import { db } from '../../db/db';
 
@@ -31,7 +31,13 @@ export function BrandSearch({ onPicked, initialQuery = '' }: { onPicked: (foodId
   };
 
   const pick = async (p: ReturnType<typeof rankVeganResults>[number]['product']) => {
-    const food = mapOffProduct(p);
+    // La recherche ne renvoie pas les nutriments : on charge la fiche complète du produit.
+    setBusy(true);
+    setError(null);
+    const full = await fetchOffProduct(p.code);
+    setBusy(false);
+    if (!full.ok) return setError(full.error);
+    const food = mapOffProduct({ ...full.product, brands: full.product.brands || p.brands });
     await db.customFoods.put(food);
     onPicked(food.id);
   };
@@ -50,7 +56,7 @@ export function BrandSearch({ onPicked, initialQuery = '' }: { onPicked: (foodId
       {results && results.length > 0 && (
         <ul className="list">
           {results.map(({ product, status }) => (
-            <li key={product.code} className="list-item" style={{ cursor: 'pointer' }} onClick={() => pick(product)}>
+            <li key={product.code} className="list-item" style={{ cursor: busy ? 'wait' : 'pointer' }} onClick={() => !busy && pick(product)}>
               <div className="grow">
                 <div>{product.product_name_fr || product.product_name}</div>
                 <small className="muted">{product.brands?.split(',')[0] || 'Marque inconnue'}</small>

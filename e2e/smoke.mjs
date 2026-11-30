@@ -25,10 +25,11 @@ const go = async (hash) => { await page.goto(BASE + '#' + hash); await page.wait
 const shot = (n) => page.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
 
 // Réponse factice d'Open Food Facts (le réseau du poste de test n'y a pas accès) : on teste l'interface, pas les données.
-await page.route('**/world.openfoodfacts.org/cgi/search.pl**', (route) => route.fulfill({ json: { products: [
-  { code: '3760000000001', product_name: 'Tofu fumé bio', brands: 'Marque Test', labels_tags: ['en:vegan'], nutriments: { proteins_100g: 15, calcium_100g: 0.2 } },
-  { code: '3760000000002', product_name: 'Fromage blanc', brands: 'Laitier', ingredients_analysis_tags: ['en:non-vegan'] },
+await page.route('**/search.openfoodfacts.org/search**', (route) => route.fulfill({ json: { hits: [
+  { code: '3760000000001', product_name: 'Tofu fumé bio', brands: ['xx:Marque Test'], ingredients_analysis_tags: ['en:vegan'] },
+  { code: '3760000000002', product_name: 'Fromage blanc', brands: ['xx:Laitier'], ingredients_analysis_tags: ['en:non-vegan'] },
 ] } }));
+await page.route('**/world.openfoodfacts.org/api/v2/product/3760000000001.json**', (route) => route.fulfill({ json: { status: 1, product: { code: '3760000000001', product_name: 'Tofu fumé bio', brands: 'Marque Test', nutriments: { proteins_100g: 15 } } } }));
 
 const RECIPE = `Dahl express
 Pour 2 personnes

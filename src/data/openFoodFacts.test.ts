@@ -51,3 +51,10 @@ describe('recherche de produits de marque', () => {
     expect(res.map((r) => [r.product.code, r.status])).toEqual([['4', 'label'], ['2', 'vegan'], ['3', 'maybe']]);
   });
 });
+
+import { hitToProduct } from './openFoodFacts';
+describe('résultats du moteur de recherche OFF', () => {
+  it('normalise les marques préfixées', () => {
+    expect(hitToProduct({ code: '1', product_name: 'Tofu', brands: ['xx:la-vie-claire', 'xx:Bjorg'] }).brands).toBe('la vie claire, Bjorg');
+  });
+});

@@ -105,11 +105,10 @@ export async function fetchOffProduct(barcode: string, signal?: AbortSignal): Pr
     return { ok: true, product: { ...data.product, code } };
   } catch (e) {
     if ((e as Error).name === 'AbortError') return { ok: false, error: 'Recherche annulée.' };
-    return { ok: false, error: 'Connexion impossible à Open Food Facts (hors ligne ?).' };
+    return { ok: false, error: networkError() };
   }
 }
 
-const SEARCH_FIELDS = ['code', 'product_name', 'product_name_fr', 'brands', 'nutriments', 'allergens_tags', 'ingredients_text_fr', 'ingredients_text', 'last_modified_t', 'ingredients_analysis_tags', 'labels_tags'].join(',');
 
 export interface OffSearchProduct extends OffProduct {
   labels_tags?: string[];
@@ -136,18 +135,41 @@ export function rankVeganResults(products: OffSearchProduct[]): { product: OffSe
     .sort((a, b) => rank[a.status] - rank[b.status]);
 }
 
-/** Recherche par nom ou marque dans Open Food Facts (produits vendus en France). */
+/** Message d'échec réseau : distingue l'absence de connexion d'un service indisponible. */
+export const networkError = () =>
+  typeof navigator !== 'undefined' && navigator.onLine === false ? 'Pas de connexion Internet.' : 'Open Food Facts ne répond pas pour le moment. Réessaie dans un instant.';
+
+interface SearchHit {
+  code: string;
+  product_name?: string;
+  product_name_fr?: string;
+  brands?: string[] | string;
+  labels_tags?: string[];
+  ingredients_analysis_tags?: string[];
+}
+
+/** Convertit un résultat du moteur de recherche OFF (marques en tableau préfixé « xx: ») au format produit. */
+export function hitToProduct(h: SearchHit): OffSearchProduct {
+  const brands = Array.isArray(h.brands) ? h.brands.map((b) => b.replace(/^[a-z]{2}:/, '').replace(/-/g, ' ')).join(', ') : h.brands;
+  return { code: h.code, product_name: h.product_name, product_name_fr: h.product_name_fr, brands, labels_tags: h.labels_tags, ingredients_analysis_tags: h.ingredients_analysis_tags };
+}
+
+/**
+ * Recherche par nom ou marque (produits vendus en France) via le moteur de recherche
+ * d'Open Food Facts (search.openfoodfacts.org, accessible depuis le navigateur).
+ * Les résultats ne contiennent pas les nutriments : la fiche complète est chargée au choix du produit.
+ */
 export async function searchOffProducts(query: string, signal?: AbortSignal): Promise<{ ok: true; results: ReturnType<typeof rankVeganResults> } | { ok: false; error: string }> {
-  const q = query.trim();
+  const q = query.replace(/["':()\\]/g, ' ').replace(/\s+/g, ' ').trim();
   if (q.length < 2) return { ok: false, error: 'Tape au moins 2 caractères.' };
-  const params = new URLSearchParams({ search_terms: q, search_simple: '1', action: 'process', json: '1', page_size: '40', sort_by: 'unique_scans_n', fields: SEARCH_FIELDS, tagtype_0: 'countries', tag_contains_0: 'contains', tag_0: 'france' });
+  const params = new URLSearchParams({ q: `${q} countries:"en:france"`, page_size: '40', langs: 'fr', fields: 'code,product_name,product_name_fr,brands,labels_tags,ingredients_analysis_tags' });
   try {
-    const res = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?${params}`, { signal });
+    const res = await fetch(`https://search.openfoodfacts.org/search?${params}`, { signal });
     if (!res.ok) return { ok: false, error: `Open Food Facts a répondu ${res.status}. Réessaie dans un moment.` };
-    const data = (await res.json()) as { products?: OffSearchProduct[] };
-    return { ok: true, results: rankVeganResults(data.products ?? []) };
+    const data = (await res.json()) as { hits?: SearchHit[] };
+    return { ok: true, results: rankVeganResults((data.hits ?? []).map(hitToProduct)) };
   } catch (e) {
     if ((e as Error).name === 'AbortError') return { ok: false, error: 'Recherche annulée.' };
-    return { ok: false, error: 'Connexion impossible à Open Food Facts (hors ligne ?).' };
+    return { ok: false, error: networkError() };
   }
 }

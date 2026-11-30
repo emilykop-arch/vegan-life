@@ -26,7 +26,7 @@
 ## Non vérifié
 
 - Appel réel à un fournisseur d’IA (Ollama ou Claude) : le code est écrit et vérifié par le compilateur, mais aucun appel n’a été fait faute de clé ou de serveur Ollama dans l’environnement de développement.
-- Appel réel à Open Food Facts (recherche par marque et code-barres) : le réseau de l’environnement de développement le bloque ; l’interface est testée avec une réponse factice et le filtrage végétal par tests unitaires.
+- Appel réel à Open Food Facts (recherche par marque et code-barres) : le réseau de l’environnement de développement le bloque ; l’interface est testée avec une réponse factice et le filtrage végétal par tests unitaires ; les adresses utilisées ont été vérifiées depuis un vrai navigateur (CORS autorisé).
 - Scan de code-barres par caméra : dépend du navigateur (non disponible dans Safari iOS).
 - Installation sur un vrai iPhone : testée uniquement en émulation.
 
