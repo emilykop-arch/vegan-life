@@ -29,7 +29,16 @@ const TIPS = [
 
 const dayIndex = (iso: string) => Math.floor(new Date(iso + 'T12:00').getTime() / 86400000);
 
+/** Onglet Safari sur iPhone/iPad (et non l'app installée sur l'écran d'accueil). */
+function isIosSafariTab(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+  return ios && !standalone;
+}
+
 export function HomePage() {
+  const inSafariTab = useMemo(isIosSafariTab, []);
   const [profile] = useProfile();
   const today = isoDate(new Date());
   const recipes = useLiveQuery(() => db.recipes.toArray(), [], [] as Recipe[]);
@@ -80,6 +89,11 @@ export function HomePage() {
         )}
       </section>
 
+      {inSafariTab && (
+        <p className="notice warn" style={{ margin: 0 }} data-testid="safari-notice">
+          Tu utilises Vegan Life dans un onglet Safari. Sur iPhone, Safari et l’app ajoutée à l’écran d’accueil gardent chacun leurs propres données : ce que tu notes ici n’apparaît pas dans l’app, et inversement. Utilise toujours l’icône de l’écran d’accueil (Partager › Sur l’écran d’accueil).
+        </p>
+      )}
       {backupDue && <p className="notice warn" style={{ margin: 0 }}>Tes données ne sont que sur cet appareil. <Link to="/profil">Exporter une sauvegarde</Link></p>}
 
       <div className="grid grid-4">

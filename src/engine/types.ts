@@ -1,7 +1,7 @@
 import type { NutrientId } from './nutrients';
 import type { EncodedValue } from './values';
 
-export type FoodSource = 'ciqual' | 'off' | 'custom';
+export type FoodSource = 'ciqual' | 'usda' | 'off' | 'custom';
 
 /** Composition d'un aliment pour 100 g de partie comestible. */
 export interface FoodComposition {

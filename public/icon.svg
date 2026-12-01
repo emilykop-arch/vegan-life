@@ -1,1 +1,35 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#2f5a43"/><path d="M150 360c0-130 80-220 230-230-14 150-100 230-230 230zm0 0l110-110" fill="none" stroke="#f7f3ec" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><circle cx="370" cy="370" r="34" fill="#c2673f"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3f7d58"/>
+      <stop offset="1" stop-color="#1f4434"/>
+    </linearGradient>
+    <linearGradient id="leafA" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#8fcf86"/>
+      <stop offset="1" stop-color="#c8ecb4"/>
+    </linearGradient>
+    <linearGradient id="leafB" x1="1" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#5fae6a"/>
+      <stop offset="1" stop-color="#a3dc95"/>
+    </linearGradient>
+    <linearGradient id="bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf7ef"/>
+      <stop offset="1" stop-color="#eadfcb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- soleil / graine -->
+  <circle cx="730" cy="262" r="58" fill="#e9925e"/>
+  <!-- tige -->
+  <path d="M512 610 C512 520 500 450 470 390" fill="none" stroke="#c8ecb4" stroke-width="22" stroke-linecap="round"/>
+  <!-- feuille gauche -->
+  <path d="M478 470 C380 470 296 410 268 300 C380 290 470 350 478 470 Z" fill="url(#leafB)"/>
+  <path d="M470 462 C410 420 350 370 300 312" fill="none" stroke="#2f6b46" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
+  <!-- feuille droite -->
+  <path d="M500 560 C520 440 610 360 740 370 C720 490 630 560 500 560 Z" fill="url(#leafA)"/>
+  <path d="M512 548 C580 490 650 430 720 386" fill="none" stroke="#2f6b46" stroke-opacity="0.3" stroke-width="10" stroke-linecap="round"/>
+  <!-- bol -->
+  <path d="M228 590 H796 C796 740 672 820 512 820 C352 820 228 740 228 590 Z" fill="url(#bowl)"/>
+  <rect x="200" y="572" width="624" height="36" rx="18" fill="#fbf7ef"/>
+  <path d="M420 842 H604" stroke="#eadfcb" stroke-width="26" stroke-linecap="round"/>
+</svg>

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { requestPersistentStorage } from '../db/backup';
 import { db } from '../db/db';
 import { DEFAULT_PROFILE, type Profile } from '../db/schema';
 import { applyOverride, customToComposition, loadCiqual, searchFoods, type CiqualMeta, type RefFood } from '../data/foods';
@@ -69,6 +70,8 @@ export function useBootstrap() {
   const [done, setDone] = useState(false);
   useEffect(() => {
     removeSeedRecipes().catch(() => 0).finally(() => setDone(true));
+    // Demande au navigateur de ne pas effacer les données (accordé automatiquement aux apps installées sur l'écran d'accueil).
+    requestPersistentStorage().catch(() => undefined);
   }, []);
   return done;
 }

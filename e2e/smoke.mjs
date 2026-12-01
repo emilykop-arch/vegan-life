@@ -59,6 +59,27 @@ await step('Importer ma recette', async () => {
   await page.getByRole('button', { name: 'Enregistrer' }).first().click();
   await page.getByText('Dahl express').first().waitFor();
 });
+await step('Saisie de recette retrouvée après fermeture de l’app', async () => {
+  await go('/recettes/nouvelle');
+  await page.getByLabel('Nom', { exact: true }).fill('Porridge cacao');
+  await page.getByPlaceholder('200 g de lentilles corail').fill("80 g de flocons d'avoine\n10 g de cacao maigre\n20 g de purée d'amande");
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await page.getByText("↳ Flocons d'avoine", { exact: true }).waitFor();
+  await page.getByText(/↳ Cacao maigre en poudre/).waitFor();
+  await page.getByText(/↳ Purée d'amande/).waitFor();
+  await page.waitForTimeout(800);
+  // L'iPhone ferme l'app : on recharge tout, sans avoir appuyé sur « Enregistrer ».
+  await page.goto('about:blank');
+  await go('/recettes/nouvelle');
+  await page.getByTestId('draft-restored').waitFor();
+  if ((await page.getByLabel('Nom', { exact: true }).inputValue()) !== 'Porridge cacao') throw new Error('nom non retrouvé');
+  await page.getByText(/↳ Purée d'amande/).waitFor();
+  await shot('03b-brouillon');
+  await page.getByRole('button', { name: 'Enregistrer' }).first().click();
+  await page.getByRole('heading', { name: 'Porridge cacao' }).waitFor();
+  await go('/recettes/nouvelle');
+  if (await page.getByTestId('draft-restored').count()) throw new Error('brouillon non effacé après enregistrement');
+});
 await step('Fiche recette : nutriments par portion calculés', async () => {
   await go('/recettes'); await page.getByText('Dahl express').first().click();
   await page.getByText(/Protéines/).first().waitFor();

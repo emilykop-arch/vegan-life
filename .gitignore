@@ -5,3 +5,4 @@ dev-dist
 .DS_Store
 e2e/screenshots
 e2e/fixtures/*.mjpeg
+__pycache__/

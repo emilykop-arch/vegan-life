@@ -44,3 +44,8 @@ Les fiches et règles d’association sont qualitatives, avec un niveau de preuv
 ## Recettes
 
 Le carnet ne contient que les recettes de l’utilisatrice (les 12 recettes de départ des premières versions sont retirées automatiquement si elles n’ont pas été modifiées).
+
+
+## Complément USDA (SR28)
+
+17 ingrédients végétaux absents de CIQUAL (purées d'oléagineux, haricots noirs et azuki, edamame, gluten de blé, cacao maigre, etc.) viennent de la table USDA SR28 (domaine public). On les reconnaît à l'identifiant `usda:<code NDB>` et à la mention de la source sur leur fiche. Ils sont extraits par `scripts/build-usda.py` vers `src/data/generated/usda-complement.json`, avec les empreintes des fichiers sources. Ils ne remplacent jamais un aliment CIQUAL. Le détail des catégories vérifiées et des manques restants est dans [INGREDIENTS.md](INGREDIENTS.md).

@@ -19,7 +19,7 @@ const FAMILIES: { id: string; label: string; match: (f: RefFood) => boolean }[] 
   { id: 'epices', label: 'Épices et aromates', match: (f) => ['épices', 'herbes', 'condiments'].includes(f.subgroup ?? '') },
   { id: 'algues', label: 'Algues', match: (f) => f.subgroup === 'algues' },
   { id: 'huiles', label: 'Huiles', match: (f) => f.subgroup === 'huiles et graisses végétales' },
-  { id: 'perso', label: 'Mes aliments', match: (f) => f.source !== 'ciqual' },
+  { id: 'perso', label: 'Mes aliments', match: (f) => f.source === 'off' || f.source === 'custom' },
 ];
 
 const SORTABLE: NutrientId[] = ['protein', 'fiber', 'iron', 'calcium', 'zinc', 'magnesium', 'iodine', 'selenium', 'potassium', 'vitC', 'b9', 'vitE', 'vitK1', 'ala', 'vitA', 'b12'];

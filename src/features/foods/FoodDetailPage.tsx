@@ -83,7 +83,7 @@ export function FoodDetailPage() {
             </div>
           ))}
           <small className="muted">
-            {food.source === 'ciqual' ? 'Source : Anses, table CIQUAL 2025. « — » : donnée absente de la table, non complétée.' : custom?.sourceRef ? <>Source : <a href={custom.sourceRef} target="_blank" rel="noreferrer">Open Food Facts</a>{custom.sourceUpdatedAt ? `, mise à jour du ${new Date(custom.sourceUpdatedAt).toLocaleDateString('fr-FR')}` : ''}.</> : 'Aliment saisi par toi.'}
+            {food.source === 'ciqual' ? 'Source : Anses, table CIQUAL 2025. « — » : donnée absente de la table, non complétée.' : food.source === 'usda' ? `Source : USDA, table SR28 (aliment absent de CIQUAL ; fiche d’origine « ${(food as { sci?: string }).sci ?? ''} »). « — » : donnée absente de la table (l’iode n’y est pas mesuré), non complétée.` : custom?.sourceRef ? <>Source : <a href={custom.sourceRef} target="_blank" rel="noreferrer">Open Food Facts</a>{custom.sourceUpdatedAt ? `, mise à jour du ${new Date(custom.sourceUpdatedAt).toLocaleDateString('fr-FR')}` : ''}.</> : 'Aliment saisi par toi.'}
           </small>
         </section>
 

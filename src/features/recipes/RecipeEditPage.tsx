@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db, nowIso, uid } from '../../db/db';
 import { COST_LABEL, DIFFICULTY_LABEL, RECIPE_CATEGORY_LABEL, type CostLevel, type Difficulty, type Recipe, type RecipeCategory } from '../../db/schema';
@@ -10,6 +10,7 @@ import { useFoods } from '../../state/app';
 import { Icon, TagInput } from '../../ui/components';
 import { parseIngredientLine } from '../../engine/recipeParser';
 import { bestMatch } from '../../data/foods';
+import { clearDraft, draftHasContent, loadDraft, saveDraft } from './draft';
 
 const empty = (): Recipe => ({ id: uid('r'), name: '', servings: 2, ingredients: [], steps: [''], categories: [], tags: [], favorite: false, origin: 'user', createdAt: nowIso(), updatedAt: nowIso() });
 
@@ -37,13 +38,46 @@ export function RecipeEditPage() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const nav = useNavigate();
-  const [r, setR] = useState<Recipe | null>(id ? null : empty());
+  const [r, setR] = useState<Recipe | null>(null);
+  const [restored, setRestored] = useState<string | null>(null);
   const [quickAdd, setQuickAdd] = useState('');
   const { foods } = useFoods();
+  const isNew = useRef(!id);
+  const latest = useRef<Recipe | null>(null);
 
+  // Chargement : la recette enregistrée, ou le brouillon plus récent laissé par une saisie interrompue.
   useEffect(() => {
-    if (id) db.recipes.get(id).then((x) => setR(x ?? empty()));
+    let cancelled = false;
+    (async () => {
+      const [saved, draft] = await Promise.all([id ? db.recipes.get(id) : Promise.resolve(undefined), loadDraft().catch(() => undefined)]);
+      if (cancelled) return;
+      const draftFits = draft && draftHasContent(draft.recipe) && (id ? draft.recipe.id === id && (!saved || draft.savedAt > saved.updatedAt) : draft.isNew);
+      if (draftFits) {
+        isNew.current = draft!.isNew;
+        setR(draft!.recipe);
+        setRestored(draft!.savedAt);
+      } else {
+        isNew.current = !saved;
+        setR(saved ?? empty());
+      }
+    })();
+    return () => { cancelled = true; };
   }, [id]);
+
+  // Enregistrement continu du brouillon (et immédiat quand l'app passe en arrière-plan).
+  useEffect(() => {
+    latest.current = r;
+    if (!r || !draftHasContent(r)) return;
+    const t = setTimeout(() => { saveDraft(r, isNew.current).catch(() => {}); }, 400);
+    return () => clearTimeout(t);
+  }, [r]);
+  useEffect(() => {
+    const flush = () => { const cur = latest.current; if (cur && draftHasContent(cur)) saveDraft(cur, isNew.current).catch(() => {}); };
+    const onVis = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', flush);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', flush); };
+  }, []);
 
   if (!r) return <p className="muted">Chargement…</p>;
   const set = (patch: Partial<Recipe>) => setR({ ...r, ...patch });
@@ -53,6 +87,8 @@ export function RecipeEditPage() {
     if (!r.name.trim()) return alert('Donne un nom à la recette.');
     const clean: Recipe = { ...r, name: r.name.trim(), steps: r.steps.map((s) => s.trim()).filter(Boolean), ingredients: r.ingredients.filter((i) => i.name.trim()), updatedAt: nowIso(), origin: r.origin === 'seed' ? 'user' : r.origin };
     await db.recipes.put(clean);
+    latest.current = null;
+    await clearDraft();
     nav(`/recettes/${clean.id}`, { replace: true });
   };
 
@@ -72,10 +108,17 @@ export function RecipeEditPage() {
       <div className="page-header">
         <h1>{id ? 'Modifier la recette' : 'Nouvelle recette'}</h1>
         <div className="row">
-          <button className="btn" onClick={() => nav(-1)}>Annuler</button>
+          <button className="btn" onClick={async () => { if (draftHasContent(r) && !confirm('Abandonner les modifications non enregistrées ?')) return; latest.current = null; await clearDraft(); nav(-1); }}>Annuler</button>
           <button className="btn btn-primary" onClick={save}>Enregistrer</button>
         </div>
       </div>
+      {restored && (
+        <div className="notice" style={{ marginBottom: 12 }} data-testid="draft-restored">
+          Ta saisie du {new Date(restored).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' })} a été retrouvée. Pense à appuyer sur « Enregistrer » pour la mettre dans ton carnet.
+          {isNew.current && <> <button className="btn btn-sm btn-ghost" onClick={async () => { latest.current = null; await clearDraft(); setRestored(null); setR(empty()); }}>Repartir d’une fiche vide</button></>}
+        </div>
+      )}
+      <p className="muted" style={{ fontSize: '0.85rem', marginTop: 0 }}>Ta saisie est gardée automatiquement, même si l’app se ferme.</p>
       {params.get('import') && <p className="notice" style={{ marginBottom: 12 }}>Recette importée : vérifie les ingrédients et leur correspondance avec un aliment de la base, puis enregistre.</p>}
       <div className="grid grid-2">
         <section className="card">
@@ -177,10 +220,11 @@ function IngredientRow({ ing, onChange, onRemove }: { ing: RecipeIngredient; onC
       {picking && !brand && (
         <div style={{ marginTop: 6 }}>
           <input className="input" autoFocus placeholder="Chercher l’aliment correspondant" value={q} onChange={(e) => setQ(e.target.value)} />
-          <button className="chip" style={{ marginTop: 6 }} onClick={() => setBrand(true)}>Produit de marque</button>
+          {q.length >= 2 && results.length === 0 && <p className="muted" style={{ fontSize: '0.85rem', margin: '6px 0 0' }}>Pas dans les tables de référence (CIQUAL, USDA). Cherche-le parmi les produits de marque : leurs valeurs viennent de l’étiquette.</p>}
+          <button className="chip" style={{ marginTop: 6 }} onClick={() => setBrand(true)}>{q.length >= 2 ? `Chercher « ${q} » en produit de marque` : 'Produit de marque'}</button>
           {results.map((f) => (
             <button key={f.id} className="list-item" style={{ width: '100%', background: 'none', border: 0, borderBottom: '1px solid var(--border)', textAlign: 'left', cursor: 'pointer' }} onClick={() => { onChange({ foodId: f.id }); setPicking(false); setQ(''); }}>
-              {f.name}
+              {f.name}{f.source === 'usda' && <small className="muted"> · USDA</small>}
             </button>
           ))}
         </div>
